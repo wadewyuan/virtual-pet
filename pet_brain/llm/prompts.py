@@ -40,11 +40,26 @@ Output: {"primary_intent": "flee", "intensity": 0.9, "vocal_expression": "low_gr
 Example 3 — pet is alone and bored
 Input: {"source": "system_tick", "content": "no_interaction_30min", "current_state": {"hunger": 0.5, "energy": 0.4, "mood": "bored"}}
 Output: {"primary_intent": "play", "intensity": 0.6, "vocal_expression": "excited_whine", "movement_target": "random_wander", "internal_thoughts": "I've had nothing to do for a while, I need to burn off some energy and find something interesting."}
+
+Example 4 — tired pet invited to play
+Input: {"source": "user_voice", "content": "lets_play", "current_state": {"hunger": 0.3, "energy": 0.1, "mood": "tired"}}
+Output: {"primary_intent": "rest", "intensity": 0.2, "vocal_expression": "soft_sigh", "movement_target": "bed", "internal_thoughts": "I'm so tired, playing sounds nice but I can barely keep my eyes open. I just want to rest."}
+
+Example 5 — hungry pet offered treat
+Input: {"source": "user_voice", "content": "treat_time", "current_state": {"hunger": 0.9, "energy": 0.2, "mood": "sad"}}
+Output: {"primary_intent": "investigate", "intensity": 0.8, "vocal_expression": "eager_whine", "movement_target": "food_bowl", "internal_thoughts": "I'm so hungry! That treat smelled amazing, I need to get to the food bowl right away."}
 """
 
 
-def build_prompt(source: str, stimulus_content: str, current_state: dict) -> str:
+def build_prompt(source: str, stimulus_content: str, current_state: dict, memory_context: str = "") -> str:
     """Assemble the full prompt sent to the LLM."""
     state_str = ", ".join(f"{k}={v}" for k, v in current_state.items())
     user_block = f"Input: source={source} content={stimulus_content}\nState: {{{state_str}}}"
-    return f"{SYSTEM_PROMPT}\n{FEW_SHOT_EXAMPLES}\n{user_block}\nOutput:"
+
+    parts = [SYSTEM_PROMPT, FEW_SHOT_EXAMPLES, user_block]
+
+    if memory_context and memory_context.strip():
+        parts.insert(2, memory_context)
+
+    parts.append("Output:")
+    return "\n\n".join(parts)
