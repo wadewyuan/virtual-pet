@@ -22,15 +22,25 @@ async def generate_behavior(
     *,
     base_url: str = DEFAULT_BASE_URL,
     model: str = DEFAULT_MODEL,
+    memory_store=None,
+    interaction_logger=None,
 ) -> BehaviorResponse:
     """
     Send a stimulus to the local LLM and return a validated BehaviorResponse.
 
     On any parsing/validation failure, returns FALLBACK_BEHAVIOR so the caller
     always gets a safe, well-typed response.
+
+    If memory_store is provided, its content is injected into the prompt.
+    If interaction_logger is provided, the turn is logged after a successful response.
     """
+    # Build memory context if store is available
+    memory_context = ""
+    if memory_store is not None:
+        memory_context = memory_store.format_for_prompt()
+
     client = _build_client(base_url)
-    prompt = build_prompt(stimulus.source, stimulus.content, stimulus.current_state)
+    prompt = build_prompt(stimulus.source, stimulus.content, stimulus.current_state, memory_context)
     # Log the equivalent curl command for manual testing
     payload = {
         "model": model,
@@ -66,13 +76,19 @@ async def generate_behavior(
             lines = stripped.splitlines()
             stripped = "\n".join(lines[1:-1])
 
-        return BehaviorResponse.model_validate_json(stripped)
+        behavior = BehaviorResponse.model_validate_json(stripped)
+
+        # Log turn to memory if logger is available
+        if interaction_logger is not None:
+            interaction_logger.log_turn(stimulus, behavior)
+
+        return behavior
 
     except Exception as exc:
         from pydantic import ValidationError
 
         if isinstance(exc, ValidationError):
-            logger.warning("BehaviorResponse validation failed. raw=%r errors=%s", stripped, exc.errors())
+            logger.warning("BehaviorResponse validation failed: %s", exc.errors())
         else:
-            logger.warning("LLM call failed: %s [raw=%r]", exc, stripped)
+            logger.warning("LLM call failed: %s", exc)
         return FALLBACK_BEHAVIOR
