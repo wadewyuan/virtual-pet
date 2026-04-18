@@ -9,7 +9,7 @@ matching the schema below. Output ONLY the JSON — no markdown fences, no comme
 
 Schema:
 {
-  "primary_intent": "investigate" | "play" | "rest" | "ignore" | "flee",
+  "primary_intent": "investigate" | "play" | "rest" | "ignore" | "flee" | "greet" | "alert" | "explore" | "eat" | "drink" | "sleep" | "socialize" | "seekAffection" | "groom" | "hide" | "curious" | "demandAffection" | "hunt" | "stretch" | "yawn",
   "intensity": float in [0.0, 1.0],
   "vocal_expression": string (e.g. "happy_bark", "low_growl", "silence", "excited_whine"),
   "movement_target": string (e.g. "user", "food_bowl", "random_wander", "none", "corner"),
